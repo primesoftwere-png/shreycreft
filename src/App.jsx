@@ -17,13 +17,14 @@ import 'lenis/dist/lenis.css';
 import {
   ArrowDown,
   ArrowUpRight,
-  Boxes,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Cpu,
   Database,
   ExternalLink,
   GitBranch,
+  Globe,
   Layers3,
   Mail,
   Menu,
@@ -35,7 +36,21 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { projects } from './data';
+import { FAQ_ITEMS, SERVICE_PACKAGES, projects as FALLBACK_PROJECTS } from './data';
+import AdminPanel from './AdminPanel';
+import { BrandMark, BrandWordmark } from './BrandLogo';
+import { SITE_DOMAIN, SITE_URL, applyRouteSeo, getInitialSectionTarget } from './seo';
+import {
+  OWNER_EMAIL,
+  PROJECT_TYPES,
+  buildInquiryEmailHref,
+  buildMailtoHref,
+  createInquiry,
+  fetchAdminSession,
+  fetchInquiries,
+  fetchPortfolioData,
+  subscribePortalEvents,
+} from './contactStore';
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
 const EASE_CURTAIN = [0.76, 0, 0.24, 1];
@@ -102,15 +117,17 @@ function Reveal({
 }
 
 function SectionHeading({ lines, delay = 0 }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, VIEWPORT);
+
   return (
-    <h2>
+    <h2 ref={ref}>
       {lines.map((line, i) => (
         <span className="section-line-mask" key={i}>
           <motion.span
             className="section-line"
             initial={{ y: '108%', opacity: 0 }}
-            whileInView={{ y: '0%', opacity: 1 }}
-            viewport={VIEWPORT}
+            animate={inView ? { y: '0%', opacity: 1 } : { y: '108%', opacity: 0 }}
             transition={{ duration: 0.78, delay: delay + i * 0.09, ease: EASE_OUT }}
           >
             {line}
@@ -175,7 +192,7 @@ function IntroOverlay({ onSkip }) {
               animate={{ scale: 1, rotate: 0 }}
               transition={{ duration: 0.6, ease: EASE_OUT }}
             >
-              <Boxes size={20} />
+              <BrandMark size={38} />
             </motion.span>
             <span className="intro-name">
               SHREYCRAFT<span className="wordmark-dot">.</span>
@@ -214,7 +231,18 @@ function IntroOverlay({ onSkip }) {
   );
 }
 
-function ProjectVisual({ project, imageParallaxY }) {
+function getProjectCode(project, index = 0) {
+  if (project?.code) return String(project.code).padStart(2, '0');
+  const rawId = String(project?.id || '');
+  if (rawId && rawId.length <= 3 && /^\d+$/.test(rawId)) {
+    return rawId.padStart(2, '0');
+  }
+  return String(index + 1).padStart(2, '0');
+}
+
+function ProjectVisual({ project, imageParallaxY, index = 0, totalProjects = 4 }) {
+  const projectCode = getProjectCode(project, index);
+  const totalFormatted = String(Math.max(totalProjects, 1)).padStart(2, '0');
   return (
     <div className={`project-visual ${project.visual}`}>
       <motion.div
@@ -337,24 +365,30 @@ function ProjectVisual({ project, imageParallaxY }) {
       </motion.div>
       <div className="visual-label">
         <span>LIVE PROJECT PREVIEW</span>
-        <span>0{project.id} / 04</span>
+        <span>
+          {projectCode} / {totalFormatted}
+        </span>
       </div>
     </div>
   );
 }
 
-function ProjectCard({ project, index }) {
+function ProjectCard({ project, index, totalProjects, onBuildSimilar }) {
   const cardRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
     offset: ['start end', 'end start'],
   });
   const imageParallaxY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
+  const projectCode = getProjectCode(project, index);
+  const adminHref = project.adminUrl || project.admin || '';
+  const features = Array.isArray(project.features) ? project.features : [];
+  const stack = Array.isArray(project.stack) ? project.stack : [];
 
   return (
     <motion.div
       ref={cardRef}
-      className={`project-card ${project.color}`}
+      className={`project-card ${project.color || 'cafe'}`}
       initial={{ opacity: 0, y: 44, scale: 0.985 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={VIEWPORT}
@@ -362,13 +396,18 @@ function ProjectCard({ project, index }) {
     >
       <div className="project-topline">
         <span>
-          {project.id} — {project.type}
+          {projectCode} — {project.type}
         </span>
         <span className="project-live">
           <i /> LIVE DEMO
         </span>
       </div>
-      <ProjectVisual project={project} imageParallaxY={imageParallaxY} />
+      <ProjectVisual
+        project={project}
+        imageParallaxY={imageParallaxY}
+        index={index}
+        totalProjects={totalProjects}
+      />
       <div className="project-content">
         <div className="project-title-row">
           <h3>{project.name}</h3>
@@ -385,14 +424,14 @@ function ProjectCard({ project, index }) {
         <p className="project-tagline">{project.tagline}</p>
         <p className="project-description">{project.description}</p>
         <div className="feature-list">
-          {project.features.map((f) => (
+          {features.map((f) => (
             <span key={f}>
               <i /> {f}
             </span>
           ))}
         </div>
         <div className="project-stack">
-          {project.stack.map((s) => (
+          {stack.map((s) => (
             <span key={s}>{s}</span>
           ))}
         </div>
@@ -405,14 +444,25 @@ function ProjectCard({ project, index }) {
           >
             View live website <ExternalLink size={15} />
           </a>
-          <a
-            href={project.admin}
-            target="_blank"
-            rel="noreferrer"
-            className="admin-project-link"
-          >
-            <PanelTop size={15} /> Open admin <ArrowUpRight size={14} />
-          </a>
+          <div className="project-actions-right">
+            {adminHref && (
+              <a
+                href={adminHref}
+                target="_blank"
+                rel="noreferrer"
+                className="admin-project-link"
+              >
+                <PanelTop size={15} /> Open admin <ArrowUpRight size={14} />
+              </a>
+            )}
+            <button
+              type="button"
+              className="similar-project-btn"
+              onClick={() => onBuildSimilar?.(project)}
+            >
+              Build similar <ArrowUpRight size={13} />
+            </button>
+          </div>
         </div>
       </div>
     </motion.div>
@@ -504,20 +554,476 @@ const PROCESS_STEPS = [
   },
 ];
 
-function shouldSkipIntro() {
-  if (typeof window === 'undefined') return true;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const deepLinked =
-    window.scrollY > 40 || (window.location.hash && window.location.hash !== '#home');
-  return Boolean(reduced || deepLinked);
+const HERO_PARTICLES = [
+  { top: '20%', right: '18%', size: 3, duration: 7.5, delay: 0.2, dx: 10, dy: -28 },
+  { top: '32%', right: '34%', size: 2, duration: 9.2, delay: 1.1, dx: -12, dy: -34 },
+  { top: '46%', right: '11%', size: 3.5, duration: 8.4, delay: 0.6, dx: 8, dy: -24 },
+  { top: '58%', right: '27%', size: 2, duration: 10.6, delay: 1.8, dx: -14, dy: -32 },
+  { top: '70%', right: '19%', size: 2.5, duration: 7.8, delay: 0.9, dx: 12, dy: -26 },
+  { top: '26%', right: '48%', size: 2, duration: 11.4, delay: 2.3, dx: -9, dy: -22 },
+  { top: '76%', right: '38%', size: 3, duration: 8.9, delay: 1.4, dx: 11, dy: -30 },
+  { top: '38%', right: '6%', size: 2.5, duration: 9.8, delay: 0.4, dx: -8, dy: -28 },
+];
+
+function isAdminUrl() {
+  if (typeof window === 'undefined') return false;
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  return normalizedPath === '/admin' || window.location.hash === '#admin';
 }
 
-function PortfolioApp() {
+function shouldSkipIntro(forceSkip = false) {
+  if (forceSkip || typeof window === 'undefined') return true;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const deepLinked =
+    window.scrollY > 40 ||
+    (window.location.hash && window.location.hash !== '#home') ||
+    Boolean(getInitialSectionTarget());
+  return Boolean(reduced || deepLinked || isAdminUrl());
+}
+
+function ServicesSection({ packages = SERVICE_PACKAGES, onSelectPackage }) {
+  return (
+    <section className="services-section" id="services">
+      <div className="section-intro">
+        <Reveal y={26}>
+          <div className="eyebrow">
+            <span>05</span> / WAYS TO WORK TOGETHER
+          </div>
+          <SectionHeading
+            lines={[
+              'Clear scope.',
+              <React.Fragment key="em">
+                <em>Built to convert.</em>
+              </React.Fragment>,
+            ]}
+          />
+        </Reveal>
+        <Reveal delay={0.12} y={26}>
+          <p>
+            Choose an engagement path matched to your launch goal — whether you need a
+            fast business website, an e-commerce storefront, or a full-stack admin
+            system.
+          </p>
+          <div className="work-count">
+            <AnimatedCounter to={packages.length} padStart={2} />{' '}
+            <span>ENGAGEMENT MODELS</span>
+          </div>
+        </Reveal>
+      </div>
+
+      <div className="packages-grid">
+        {packages.map((pkg, i) => (
+          <Reveal
+            key={pkg.num}
+            delay={i * 0.08}
+            y={34}
+            scale={0.985}
+            className={pkg.featured ? 'package-card package-card-featured' : 'package-card'}
+            whileHover={{ y: -4, transition: { duration: 0.22, ease: EASE_OUT } }}
+          >
+            <div className="package-top">
+              <span className="package-num">{pkg.num}</span>
+              <span className={pkg.featured ? 'package-badge package-badge-featured' : 'package-badge'}>
+                {pkg.badge}
+              </span>
+            </div>
+            <h3>{pkg.title}</h3>
+            <p className="package-fit">{pkg.fit}</p>
+            <p className="package-desc">{pkg.description}</p>
+
+            <ul className="package-list">
+              {pkg.deliverables.map((item) => (
+                <li key={item}>
+                  <CheckCircle2 size={13} /> <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="package-stack">
+              {pkg.stack.map((tech) => (
+                <span key={tech}>{tech}</span>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={pkg.featured ? 'package-cta package-cta-featured' : 'package-cta'}
+              onClick={() => onSelectPackage(pkg)}
+            >
+              {pkg.cta} <ArrowUpRight size={15} />
+            </button>
+          </Reveal>
+        ))}
+      </div>
+
+      <Reveal delay={0.14} y={24} className="packages-assurance">
+        <span>
+          <i className="green-dot" /> Direct founder communication
+        </span>
+        <span>
+          <i className="green-dot" /> 100% source code &amp; domain ownership
+        </span>
+        <span>
+          <i className="green-dot" /> Technical SEO &amp; Core Web Vitals included
+        </span>
+        <span>
+          <i className="green-dot" /> Ahmedabad, India · Serving worldwide
+        </span>
+      </Reveal>
+    </section>
+  );
+}
+
+function FaqSection({ faqs = FAQ_ITEMS, onStartProject }) {
+  const [openIndex, setOpenIndex] = useState(0);
+
+  return (
+    <section className="faq-section" id="faq">
+      <div className="faq-layout">
+        <Reveal y={26} className="faq-intro">
+          <div className="eyebrow">
+            <span>06</span> / FREQUENTLY ASKED QUESTIONS
+          </div>
+          <SectionHeading
+            lines={[
+              'Clear answers.',
+              <React.Fragment key="em">
+                <em>Zero guesswork.</em>
+              </React.Fragment>,
+            ]}
+          />
+          <p className="faq-lead">
+            Everything clients typically ask about delivery timelines, tech stack
+            choices, admin dashboards, and launching on your custom domain.
+          </p>
+          <button
+            type="button"
+            className="faq-cta-btn"
+            onClick={onStartProject}
+          >
+            Have another question? Send a brief <ArrowUpRight size={14} />
+          </button>
+        </Reveal>
+
+        <div className="faq-list">
+          {faqs.map((item, idx) => {
+            const isOpen = openIndex === idx;
+            const panelId = `faq-panel-${idx}`;
+            const triggerId = `faq-trigger-${idx}`;
+            return (
+              <Reveal key={item.question} delay={idx * 0.05} y={20}>
+                <div className={isOpen ? 'faq-item faq-item-open' : 'faq-item'}>
+                  <button
+                    id={triggerId}
+                    type="button"
+                    className="faq-trigger"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenIndex(isOpen ? -1 : idx)}
+                  >
+                    <span className="faq-num">{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="faq-q">{item.question}</span>
+                    <ChevronDown
+                      size={16}
+                      className={isOpen ? 'faq-chevron faq-chevron-open' : 'faq-chevron'}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={triggerId}
+                        className="faq-panel"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.28, ease: EASE_OUT }}
+                      >
+                        <p>{item.answer}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ContactForm({
+  selectedScope,
+  projectTypes = PROJECT_TYPES,
+  ownerEmail = OWNER_EMAIL,
+  onSubmitted,
+  onOpenAdmin,
+}) {
+  const availableTypes = projectTypes.length ? projectTypes : PROJECT_TYPES;
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    projectType: availableTypes[0],
+    message: '',
+    _gotcha: '',
+  });
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(null);
+  const nameInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!selectedScope?.projectType) return;
+    setSubmitted(null);
+    setForm((prev) => ({
+      ...prev,
+      projectType: availableTypes.includes(selectedScope.projectType)
+        ? selectedScope.projectType
+        : prev.projectType,
+    }));
+    const timer = window.setTimeout(() => {
+      nameInputRef.current?.focus({ preventScroll: true });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [selectedScope, availableTypes]);
+
+  const handleChange = (field) => (e) => {
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    if (error) setError('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!form.message.trim()) {
+      setError('Please enter a few details about your project.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+    try {
+      const saved = await createInquiry({
+        ...form,
+        source: 'portfolio-contact-form',
+      });
+      setSubmitted(saved);
+      setForm({
+        name: '',
+        email: '',
+        phone: '',
+        projectType: availableTypes[0],
+        message: '',
+        _gotcha: '',
+      });
+      onSubmitted?.(saved);
+    } catch (err) {
+      setError(err.message || 'Could not submit inquiry. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const draftEmailHref = buildInquiryEmailHref(submitted || form);
+
+  return (
+    <Reveal delay={0.1} y={32} className="contact-form-wrap" id="contact-form">
+      <div className="contact-form-card">
+        <div className="contact-form-head">
+          <div>
+            <div className="eyebrow">
+              <span>08</span> / SUBMIT YOUR DETAILS
+            </div>
+            <h3>
+              Send a <em>project brief.</em>
+            </h3>
+            {selectedScope?.label && (
+              <div className="contact-scope-pill">
+                <i className="green-dot" /> Selected scope: {selectedScope.label}
+              </div>
+            )}
+          </div>
+          <p className="contact-form-sub">
+            Share your contact details and project goals below. Submissions are
+            saved directly for review and ready to email to {ownerEmail}.
+          </p>
+        </div>
+
+        {submitted ? (
+          <div className="contact-form-success" role="status">
+            <div className="contact-success-head">
+              <CheckCircle2 size={20} />
+              <span>Thank you, {submitted.name} — your details were submitted.</span>
+            </div>
+            <p>
+              Your inquiry ({submitted.projectType}) has been saved to the admin
+              panel. You can also send these exact details to {ownerEmail} in
+              your email app below.
+            </p>
+            <div className="contact-success-actions">
+              <a href={draftEmailHref} className="contact-submit-btn">
+                <Mail size={14} /> Send email to {ownerEmail}{' '}
+                <ArrowUpRight size={14} />
+              </a>
+              <button
+                type="button"
+                className="contact-reset-btn"
+                onClick={() => setSubmitted(null)}
+              >
+                Submit another detail
+              </button>
+              <button
+                type="button"
+                className="contact-reset-btn"
+                onClick={onOpenAdmin}
+              >
+                View in Admin Panel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate>
+            <input
+              type="text"
+              name="_gotcha"
+              value={form._gotcha}
+              onChange={handleChange('_gotcha')}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="contact-honeypot"
+            />
+            <div className="contact-form-grid">
+              <div className="contact-field">
+                <label htmlFor="contact-name">YOUR NAME *</label>
+                <input
+                  ref={nameInputRef}
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={handleChange('name')}
+                  placeholder="Enter your full name"
+                />
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-email">YOUR EMAIL *</label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={handleChange('email')}
+                  placeholder="you@example.com"
+                />
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-phone">PHONE / COMPANY</label>
+                <input
+                  id="contact-phone"
+                  name="phone"
+                  type="text"
+                  value={form.phone}
+                  onChange={handleChange('phone')}
+                  placeholder="+91 ... or business name"
+                />
+              </div>
+
+              <div className="contact-field">
+                <label htmlFor="contact-type">PROJECT TYPE</label>
+                <select
+                  id="contact-type"
+                  name="projectType"
+                  value={form.projectType}
+                  onChange={handleChange('projectType')}
+                >
+                  {availableTypes.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="contact-field contact-field-full">
+                <label htmlFor="contact-message">PROJECT DETAILS *</label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  required
+                  rows={4}
+                  value={form.message}
+                  onChange={handleChange('message')}
+                  placeholder="Tell me about your website idea, timeline, or admin dashboard requirements..."
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div className="contact-form-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className="contact-form-foot">
+              <span className="contact-form-note">
+                <i className="green-dot" /> Direct inbox: {ownerEmail}
+              </span>
+              <div className="contact-form-actions">
+                <a href={draftEmailHref} className="contact-secondary-btn">
+                  <Mail size={14} /> Send me email <ArrowUpRight size={14} />
+                </a>
+                <button
+                  type="submit"
+                  className="contact-submit-btn"
+                  disabled={submitting}
+                >
+                  {submitting ? 'Saving...' : 'Submit details'} <ArrowUpRight size={15} />
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+    </Reveal>
+  );
+}
+
+function PortfolioApp({ forceSkipIntro = false, initialScrollTarget = null, onClearScrollTarget, onOpenAdmin }) {
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState('home');
-  const [skipInitial] = useState(shouldSkipIntro);
+  const [skipInitial] = useState(() => shouldSkipIntro(forceSkipIntro));
   const [showIntro, setShowIntro] = useState(!skipInitial);
   const [heroReady, setHeroReady] = useState(skipInitial);
+  const [newInquiryCount, setNewInquiryCount] = useState(0);
+  const [selectedScope, setSelectedScope] = useState(null);
+  const [portfolioData, setPortfolioData] = useState(() => ({
+    site: {
+      ownerEmail: OWNER_EMAIL,
+      domain: SITE_DOMAIN,
+      url: SITE_URL,
+      location: 'Ahmedabad, India · Working worldwide',
+      availability: 'Open to selected projects',
+    },
+    projectTypes: PROJECT_TYPES,
+    projects: FALLBACK_PROJECTS,
+    packages: SERVICE_PACKAGES,
+    faqs: FAQ_ITEMS,
+  }));
 
   const lenisRef = useRef(null);
   const heroRef = useRef(null);
@@ -539,6 +1045,7 @@ function PortfolioApp() {
   const heroInnerOpacity = useTransform(heroProgress, [0, 0.85], [1, 0.28]);
   const orbOneY = useTransform(heroProgress, [0, 1], [0, 95]);
   const orbTwoY = useTransform(heroProgress, [0, 1], [0, -60]);
+  const orbThreeY = useTransform(heroProgress, [0, 1], [0, 34]);
   const stampY = useTransform(heroProgress, [0, 1], [0, 62]);
   const heroFootOpacity = useTransform(heroProgress, [0, 0.38], [1, 0]);
 
@@ -604,6 +1111,89 @@ function PortfolioApp() {
     };
   }, []);
 
+  const refreshPortfolio = useCallback(async () => {
+    try {
+      const payload = await fetchPortfolioData();
+      setPortfolioData((prev) => ({
+        site: payload.site || prev.site,
+        projectTypes:
+          Array.isArray(payload.projectTypes) && payload.projectTypes.length
+            ? payload.projectTypes
+            : prev.projectTypes,
+        projects: Array.isArray(payload.projects) ? payload.projects : prev.projects,
+        packages:
+          Array.isArray(payload.packages) && payload.packages.length
+            ? payload.packages
+            : prev.packages,
+        faqs:
+          Array.isArray(payload.faqs) && payload.faqs.length ? payload.faqs : prev.faqs,
+      }));
+      window.requestAnimationFrame(() => lenisRef.current?.resize());
+    } catch {}
+  }, []);
+
+  const refreshInquiryCount = useCallback(async () => {
+    try {
+      const session = await fetchAdminSession();
+      if (!session.authenticated) {
+        setNewInquiryCount(0);
+        return;
+      }
+      const { inquiries, counts } = await fetchInquiries();
+      const newTotal =
+        typeof counts?.New === 'number'
+          ? counts.New
+          : inquiries.filter((c) => c.status === 'New').length;
+      setNewInquiryCount(newTotal);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    refreshPortfolio();
+    refreshInquiryCount();
+    return subscribePortalEvents((eventType) => {
+      if (eventType === 'projects-updated') {
+        refreshPortfolio();
+      } else {
+        refreshInquiryCount();
+      }
+    });
+  }, [refreshPortfolio, refreshInquiryCount]);
+
+  const scrollToSelector = useCallback((selector) => {
+    const lenis = lenisRef.current;
+    if (lenis?.isStopped) {
+      lenis.start();
+    }
+
+    if (!selector || selector === '#home' || selector === '#') {
+      if (lenis) {
+        lenis.scrollTo(0, { duration: 1.25 });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const targetEl = document.querySelector(selector);
+    if (!targetEl) return;
+
+    if (lenis) {
+      lenis.scrollTo(targetEl, { duration: 1.15 });
+    } else {
+      targetEl.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!initialScrollTarget) return;
+    const timer = window.setTimeout(() => {
+      scrollToSelector(initialScrollTarget);
+      onClearScrollTarget?.();
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [initialScrollTarget, onClearScrollTarget, scrollToSelector]);
+
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
@@ -616,7 +1206,7 @@ function PortfolioApp() {
 
   useEffect(() => {
     let rafId = 0;
-    const sections = ['home', 'work', 'approach', 'tech', 'process', 'contact'];
+    const sections = ['home', 'work', 'approach', 'tech', 'process', 'services', 'faq', 'contact'];
 
     const updateActive = () => {
       rafId = 0;
@@ -644,34 +1234,24 @@ function PortfolioApp() {
     };
   }, []);
 
-  const handleAnchorClick = useCallback((e, href) => {
-    if (!href || !href.startsWith('#')) return;
-    e.preventDefault();
-    setMenu(false);
+  const handleAnchorClick = useCallback(
+    (e, href) => {
+      if (!href || !href.startsWith('#')) return;
+      e.preventDefault();
+      setMenu(false);
+      scrollToSelector(href);
+    },
+    [scrollToSelector]
+  );
 
-    const lenis = lenisRef.current;
-    if (lenis?.isStopped) {
-      lenis.start();
-    }
-
-    if (href === '#home' || href === '#') {
-      if (lenis) {
-        lenis.scrollTo(0, { duration: 1.25 });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
-    }
-
-    const targetEl = document.querySelector(href);
-    if (!targetEl) return;
-
-    if (lenis) {
-      lenis.scrollTo(targetEl, { duration: 1.15 });
-    } else {
-      targetEl.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, []);
+  const handleSelectBriefScope = useCallback(
+    (projectType, label) => {
+      setSelectedScope({ projectType, label, nonce: Date.now() });
+      setMenu(false);
+      scrollToSelector('#contact-form');
+    },
+    [scrollToSelector]
+  );
 
   return (
     <>
@@ -688,22 +1268,17 @@ function PortfolioApp() {
         animate={heroReady ? { opacity: 1, y: 0 } : { opacity: 0, y: -16 }}
         transition={{ duration: 0.72, delay: 0.04, ease: EASE_OUT }}
       >
-        <a
+        <BrandWordmark
           href="#home"
-          className="wordmark"
           onClick={(e) => handleAnchorClick(e, '#home')}
-        >
-          <span className="mark">
-            <Boxes size={19} />
-          </span>
-          SHREYCRAFT<span className="wordmark-dot">.</span>
-        </a>
+        />
         <nav className={menu ? 'nav nav-open' : 'nav'}>
           {[
             ['work', 'Selected work'],
-            ['approach', 'What I build'],
+            ['approach', 'Capabilities'],
             ['tech', 'Tech stack'],
-            ['process', 'Process'],
+            ['services', 'Services'],
+            ['faq', 'FAQ'],
             ['contact', 'Contact'],
           ].map(([id, label]) => (
             <a
@@ -717,9 +1292,9 @@ function PortfolioApp() {
           ))}
         </nav>
         <a
-          href="#contact"
+          href="#contact-form"
           className="header-cta"
-          onClick={(e) => handleAnchorClick(e, '#contact')}
+          onClick={(e) => handleAnchorClick(e, '#contact-form')}
         >
           Start a project <ArrowUpRight size={15} />
         </a>
@@ -735,19 +1310,155 @@ function PortfolioApp() {
       <main>
         <section className="hero" id="home" ref={heroRef}>
           <motion.div
+            className="hero-grid"
+            aria-hidden="true"
+            initial={skipInitial ? false : { opacity: 0 }}
+            animate={
+              heroReady
+                ? { opacity: [0.55, 1, 0.55], y: [0, -10, 0] }
+                : { opacity: 0 }
+            }
+            transition={{
+              opacity: { duration: 9, repeat: Infinity, ease: 'easeInOut' },
+              y: { duration: 12, repeat: Infinity, ease: 'easeInOut' },
+            }}
+          />
+
+          <motion.div
+            className="hero-aurora aurora-one"
+            aria-hidden="true"
+            initial={skipInitial ? false : { opacity: 0, scale: 0.85 }}
+            animate={
+              heroReady
+                ? {
+                    opacity: [0.55, 0.92, 0.6, 0.55],
+                    scale: [1, 1.12, 0.96, 1],
+                    x: [0, -32, 18, 0],
+                    y: [0, -24, 20, 0],
+                  }
+                : { opacity: 0, scale: 0.85 }
+            }
+            transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.div
+            className="hero-aurora aurora-two"
+            aria-hidden="true"
+            initial={skipInitial ? false : { opacity: 0, scale: 0.85 }}
+            animate={
+              heroReady
+                ? {
+                    opacity: [0.45, 0.85, 0.5, 0.45],
+                    scale: [1, 0.92, 1.09, 1],
+                    x: [0, 26, -18, 0],
+                    y: [0, 18, -18, 0],
+                  }
+                : { opacity: 0, scale: 0.85 }
+            }
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          />
+
+          <motion.div
+            className="hero-beam"
+            aria-hidden="true"
+            animate={
+              heroReady
+                ? { y: ['0vh', '100vh'], opacity: [0, 0.75, 0.75, 0] }
+                : { opacity: 0 }
+            }
+            transition={{
+              duration: 9.5,
+              repeat: Infinity,
+              ease: 'easeInOut',
+              times: [0, 0.15, 0.85, 1],
+            }}
+          />
+
+          <div className="hero-particles" aria-hidden="true">
+            {HERO_PARTICLES.map((pt, idx) => (
+              <motion.span
+                key={idx}
+                className="hero-particle"
+                style={{
+                  top: pt.top,
+                  right: pt.right,
+                  width: pt.size,
+                  height: pt.size,
+                }}
+                initial={skipInitial ? false : { opacity: 0 }}
+                animate={
+                  heroReady
+                    ? {
+                        opacity: [0.15, 0.75, 0.2, 0.15],
+                        x: [0, pt.dx, -pt.dx * 0.6, 0],
+                        y: [0, pt.dy, pt.dy * 0.4, 0],
+                        scale: [1, 1.35, 0.9, 1],
+                      }
+                    : { opacity: 0 }
+                }
+                transition={{
+                  duration: pt.duration,
+                  delay: pt.delay,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
+              />
+            ))}
+          </div>
+
+          <motion.div
             className="hero-orb orb-one"
             style={{ y: orbOneY }}
             initial={skipInitial ? false : { opacity: 0, scale: 0.84 }}
             animate={heroReady ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.84 }}
             transition={{ duration: 1.15, delay: 0.05, ease: EASE_OUT }}
-          />
+          >
+            <motion.div
+              className="orb-rotor"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+            >
+              <span className="orb-arc" />
+              <span className="orb-dot" />
+              <span className="orb-dot orb-dot-alt" />
+            </motion.div>
+          </motion.div>
+
           <motion.div
             className="hero-orb orb-two"
             style={{ y: orbTwoY }}
             initial={skipInitial ? false : { opacity: 0, scale: 0.84 }}
             animate={heroReady ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.84 }}
             transition={{ duration: 1.15, delay: 0.14, ease: EASE_OUT }}
-          />
+          >
+            <motion.div
+              className="orb-rotor orb-rotor-dashed"
+              animate={{ rotate: -360 }}
+              transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+            >
+              <span className="orb-dot orb-dot-sm" />
+            </motion.div>
+          </motion.div>
+
+          <motion.div
+            className="hero-orb orb-three"
+            style={{ y: orbThreeY }}
+            initial={skipInitial ? false : { opacity: 0, scale: 0.84 }}
+            animate={heroReady ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.84 }}
+            transition={{ duration: 1.15, delay: 0.22, ease: EASE_OUT }}
+          >
+            <motion.div
+              className="orb-rotor"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+            >
+              <span className="orb-arc orb-arc-alt" />
+              <motion.span
+                className="orb-core"
+                animate={{ scale: [0.92, 1.08, 0.92], opacity: [0.35, 0.8, 0.35] }}
+                transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+              />
+            </motion.div>
+          </motion.div>
 
           <motion.div
             className="hero-inner"
@@ -810,16 +1521,31 @@ function PortfolioApp() {
                 business website concepts, e-commerce experiences and custom admin
                 dashboards.
               </p>
-              <a
-                href="#work"
-                className="hero-link"
-                onClick={(e) => handleAnchorClick(e, '#work')}
-              >
-                Explore selected work{' '}
-                <span>
-                  <ArrowDown size={16} />
-                </span>
-              </a>
+              <div className="hero-actions">
+                <a
+                  href="#contact-form"
+                  className="hero-primary-cta"
+                  onClick={(e) => handleAnchorClick(e, '#contact-form')}
+                >
+                  Start a project <ArrowUpRight size={15} />
+                </a>
+                <a
+                  href="#work"
+                  className="hero-link"
+                  onClick={(e) => handleAnchorClick(e, '#work')}
+                >
+                  Explore selected work{' '}
+                  <span>
+                    <motion.span
+                      className="hero-link-arrow"
+                      animate={{ y: [0, 3, 0] }}
+                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                    >
+                      <ArrowDown size={16} />
+                    </motion.span>
+                  </span>
+                </a>
+              </div>
             </motion.div>
 
             <motion.div
@@ -847,9 +1573,13 @@ function PortfolioApp() {
                     </textPath>
                   </text>
                 </svg>
-                <span className="hero-stamp-center">
+                <motion.span
+                  className="hero-stamp-center"
+                  animate={{ scale: [1, 1.1, 1] }}
+                  transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+                >
                   <MoveUpRight />
-                </span>
+                </motion.span>
               </motion.div>
             </motion.div>
           </motion.div>
@@ -862,7 +1592,12 @@ function PortfolioApp() {
             transition={{ duration: 0.7, delay: 0.56, ease: EASE_OUT }}
           >
             <span>PORTFOLIO / 2026</span>
-            <span>SCROLL TO EXPLORE ↓</span>
+            <motion.span
+              animate={{ opacity: [0.55, 1, 0.55] }}
+              transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              SCROLL TO EXPLORE ↓
+            </motion.span>
             <span>AHMEDABAD, INDIA</span>
           </motion.div>
         </section>
@@ -888,13 +1623,22 @@ function PortfolioApp() {
                 focused website and a useful admin system can do together.
               </p>
               <div className="work-count">
-                <AnimatedCounter to={4} padStart={2} /> <span>LIVE WEBSITE CONCEPTS</span>
+                <AnimatedCounter to={portfolioData.projects.length} padStart={2} />{' '}
+                <span>LIVE WEBSITE CONCEPTS</span>
               </div>
             </Reveal>
           </div>
           <div className="project-grid">
-            {projects.map((p, i) => (
-              <ProjectCard key={p.id} project={p} index={i} />
+            {portfolioData.projects.map((p, i) => (
+              <ProjectCard
+                key={p.id || p.slug}
+                project={p}
+                index={i}
+                totalProjects={portfolioData.projects.length}
+                onBuildSimilar={(proj) =>
+                  handleSelectBriefScope(proj.projectType, `${proj.name} style build`)
+                }
+              />
             ))}
           </div>
         </section>
@@ -1086,6 +1830,18 @@ function PortfolioApp() {
           </div>
         </section>
 
+        <ServicesSection
+          packages={portfolioData.packages}
+          onSelectPackage={(pkg) =>
+            handleSelectBriefScope(pkg.projectType, pkg.title)
+          }
+        />
+
+        <FaqSection
+          faqs={portfolioData.faqs}
+          onStartProject={() => scrollToSelector('#contact-form')}
+        />
+
         <section className="contact-section" id="contact" ref={contactRef}>
           <motion.div
             className="contact-glow"
@@ -1094,7 +1850,7 @@ function PortfolioApp() {
           <div className="contact-inner">
             <Reveal y={30}>
               <div className="eyebrow">
-                <span>05</span> / HAVE A PROJECT IN MIND?
+                <span>07</span> / HAVE A PROJECT IN MIND?
               </div>
               <SectionHeading
                 lines={[
@@ -1108,12 +1864,26 @@ function PortfolioApp() {
                 Have a business idea, need a website, or want a custom admin dashboard?
                 Let's talk about what you want to build.
               </p>
-              <a
-                href="mailto:hello@shreycraft.com?subject=Let's%20build%20something"
-                className="contact-button"
-              >
-                Tell me about your project <ArrowUpRight />
-              </a>
+              <div className="contact-cta-row">
+                <a
+                  href={buildMailtoHref({
+                    to: portfolioData.site?.ownerEmail || OWNER_EMAIL,
+                    subject: "Let's build something",
+                  })}
+                  className="contact-button"
+                >
+                  Tell me about your project <ArrowUpRight />
+                </a>
+                <a
+                  href={buildMailtoHref({
+                    to: portfolioData.site?.ownerEmail || OWNER_EMAIL,
+                    subject: 'Project inquiry — SHREYCRAFT',
+                  })}
+                  className="contact-secondary-btn"
+                >
+                  <Mail size={14} /> Send me email <ArrowUpRight size={14} />
+                </a>
+              </div>
             </Reveal>
             <Reveal delay={0.14} y={34} scale={0.97} className="contact-side">
               <div className="contact-card">
@@ -1121,20 +1891,44 @@ function PortfolioApp() {
                   <Mail />
                 </span>
                 <small>EMAIL</small>
-                <a href="mailto:hello@shreycraft.com">
-                  hello@shreycraft.com <ArrowUpRight size={14} />
+                <a href={`mailto:${portfolioData.site?.ownerEmail || OWNER_EMAIL}`}>
+                  {portfolioData.site?.ownerEmail || OWNER_EMAIL} <ArrowUpRight size={14} />
+                </a>
+                <a
+                  href={buildMailtoHref({
+                    to: portfolioData.site?.ownerEmail || OWNER_EMAIL,
+                    subject: "Let's build something",
+                  })}
+                  className="send-email-btn"
+                >
+                  <Mail size={12} /> Send me email <ArrowUpRight size={12} />
+                </a>
+                <div className="contact-divider" />
+                <small>DOMAIN</small>
+                <a href={portfolioData.site?.url || SITE_URL} rel="noreferrer">
+                  <Globe size={13} /> {portfolioData.site?.domain || SITE_DOMAIN} <ArrowUpRight size={13} />
                 </a>
                 <div className="contact-divider" />
                 <small>BASED IN</small>
-                <b>Ahmedabad, India · Working worldwide</b>
+                <b>{portfolioData.site?.location || 'Ahmedabad, India · Working worldwide'}</b>
                 <div className="contact-divider" />
                 <small>PROJECT AVAILABILITY</small>
                 <b>
-                  <i className="green-dot" /> Open to selected projects
+                  <i className="green-dot" /> {portfolioData.site?.availability || 'Open to selected projects'}
                 </b>
               </div>
             </Reveal>
           </div>
+          <ContactForm
+            selectedScope={selectedScope}
+            projectTypes={portfolioData.projectTypes}
+            ownerEmail={portfolioData.site?.ownerEmail || OWNER_EMAIL}
+            onSubmitted={() => {
+              refreshInquiryCount();
+              window.requestAnimationFrame(() => lenisRef.current?.resize());
+            }}
+            onOpenAdmin={onOpenAdmin}
+          />
         </section>
       </main>
 
@@ -1145,30 +1939,103 @@ function PortfolioApp() {
         viewport={VIEWPORT}
         transition={{ duration: 0.62, ease: EASE_OUT }}
       >
-        <a
+        <BrandWordmark
           href="#home"
-          className="wordmark"
           onClick={(e) => handleAnchorClick(e, '#home')}
-        >
-          <span className="mark">
-            <Boxes size={18} />
-          </span>
-          SHREYCRAFT<span className="wordmark-dot">.</span>
-        </a>
+        />
         <span>DESIGNED & BUILT WITH INTENTION.</span>
         <a href="#home" onClick={(e) => handleAnchorClick(e, '#home')}>
           BACK TO TOP ↑
         </a>
-        <small>© 2026 SHREYCRAFT. ALL RIGHTS RESERVED.</small>
+        <small className="footer-legal">
+          <span>© 2026 SHREYCRAFT. ALL RIGHTS RESERVED.</span>
+          <a
+            href="/admin"
+            className="footer-admin-link"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenAdmin();
+            }}
+          >
+            <PanelTop size={12} /> ADMIN PANEL
+            {newInquiryCount > 0 && (
+              <span className="footer-admin-count">{newInquiryCount}</span>
+            )}
+          </a>
+        </small>
       </motion.footer>
     </>
   );
 }
 
 function App() {
+  const [isAdmin, setIsAdmin] = useState(isAdminUrl);
+  const [hasVisitedApp, setHasVisitedApp] = useState(isAdminUrl);
+  const [scrollTarget, setScrollTarget] = useState(() =>
+    isAdminUrl() ? null : getInitialSectionTarget()
+  );
+
+  useEffect(() => {
+    applyRouteSeo(isAdmin);
+  }, [isAdmin]);
+
+  useEffect(() => {
+    const syncRoute = () => {
+      const nextAdmin = isAdminUrl();
+      setIsAdmin(nextAdmin);
+      if (nextAdmin) {
+        setHasVisitedApp(true);
+      } else {
+        const sectionTarget = getInitialSectionTarget();
+        if (sectionTarget) {
+          setScrollTarget(sectionTarget);
+        }
+      }
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
+  const openAdmin = useCallback(() => {
+    setHasVisitedApp(true);
+    setIsAdmin(true);
+    if (window.location.pathname !== '/admin') {
+      window.history.pushState(null, '', '/admin');
+    }
+    window.scrollTo(0, 0);
+  }, []);
+
+  const backHome = useCallback((targetSelector = null) => {
+    setHasVisitedApp(true);
+    setIsAdmin(false);
+    setScrollTarget(targetSelector);
+    if (window.location.pathname !== '/' || window.location.hash === '#admin') {
+      window.history.pushState(null, '', '/');
+    }
+    if (!targetSelector) {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
-      <PortfolioApp />
+      {isAdmin ? (
+        <AdminPanel
+          onBackHome={() => backHome(null)}
+          onGoToContact={() => backHome('#contact-form')}
+        />
+      ) : (
+        <PortfolioApp
+          forceSkipIntro={hasVisitedApp}
+          initialScrollTarget={scrollTarget}
+          onClearScrollTarget={() => setScrollTarget(null)}
+          onOpenAdmin={openAdmin}
+        />
+      )}
     </MotionConfig>
   );
 }
