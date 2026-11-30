@@ -39,6 +39,7 @@ function writeFallbackToken(token) {
 }
 
 export function buildApiUrl(pathname) {
+  if (/^https?:\/\//i.test(pathname)) return pathname;
   if (!API_BASE_URL) return pathname;
   return `${API_BASE_URL}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
 }
@@ -262,7 +263,7 @@ export async function createInquiry({
   source = 'portfolio-contact-form',
   _gotcha = '',
 }) {
-  const data = await requestJson('/api/inquiries', {
+  const data = await requestJson('http://localhost:3001/api/inquiries', {
     method: 'POST',
     body: JSON.stringify({ name, email, phone, projectType, message, source, _gotcha }),
   });
