@@ -263,7 +263,7 @@ export async function createInquiry({
   source = 'portfolio-contact-form',
   _gotcha = '',
 }) {
-  const data = await requestJson('http://localhost:3001/api/inquiries', {
+  const data = await requestJson(`https://shreycraft-backend.vercel.app/api/inquiries`, {
     method: 'POST',
     body: JSON.stringify({ name, email, phone, projectType, message, source, _gotcha }),
   });
