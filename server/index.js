@@ -224,13 +224,46 @@ async function startServer() {
   });
 
   if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
-    app.use(express.static(DIST_DIR));
+    const legacyRedirects = {
+      '/projects': '/work',
+      '/capabilities': '/approach',
+      '/stack': '/tech',
+      '/packages': '/services',
+    };
+
+    app.use(express.static(DIST_DIR, { redirect: false }));
     app.use((req, res, next) => {
       if (req.method !== 'GET') return next();
+
+      if (req.path.length > 1 && req.path.endsWith('/')) {
+        const clean = req.path.replace(/\/+$/, '') || '/';
+        const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        return res.redirect(301, `${clean}${qs}`);
+      }
+
+      if (legacyRedirects[req.path]) {
+        return res.redirect(301, legacyRedirects[req.path]);
+      }
+
       if (req.path === '/admin' || req.path.startsWith('/admin/')) {
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        const adminHtml = path.join(DIST_DIR, 'admin.html');
+        return res.sendFile(fs.existsSync(adminHtml) ? adminHtml : path.join(DIST_DIR, 'index.html'));
       }
-      return res.sendFile(path.join(DIST_DIR, 'index.html'));
+
+      if (req.path === '/') {
+        return res.sendFile(path.join(DIST_DIR, 'index.html'));
+      }
+
+      const candidateHtml = path.join(DIST_DIR, `${req.path.replace(/^\/+/, '')}.html`);
+      if (candidateHtml.startsWith(DIST_DIR) && fs.existsSync(candidateHtml)) {
+        return res.sendFile(candidateHtml);
+      }
+
+      res.status(404);
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      const notFoundHtml = path.join(DIST_DIR, '404.html');
+      return res.sendFile(fs.existsSync(notFoundHtml) ? notFoundHtml : path.join(DIST_DIR, 'index.html'));
     });
   }
 

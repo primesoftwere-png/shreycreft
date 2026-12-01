@@ -1,17 +1,25 @@
 export const projects = [
   {
     id: '01',
+    slug: 'maison-cafe',
     name: 'Maison Café',
     type: 'Restaurant & Café',
     projectType: 'Business Website',
+    timeline: '2 Weeks',
+    role: 'UI/UX Design, Frontend Engineering & CMS Admin',
     tagline: 'A warm digital home for good food and good mood.',
     description:
       'A hospitality website concept built to make the first impression feel as inviting as the space itself. Designed around menu discovery, brand storytelling and table enquiries.',
+    challenge:
+      'Independent cafés and restaurants often lose walk-in and reservation intent on slow, cluttered templates where menus are trapped in unreadable PDFs and booking enquiries feel disconnected.',
+    solution:
+      'Engineered an editorial React experience pairing visual atmosphere with instant category-filtered menu discovery, mobile-first table booking requests, and a clean admin view to manage reservations and featured items.',
+    outcome: 'A polished online presence for cafés, restaurants and hospitality brands.',
     url: 'https://maisoncafe-five.vercel.app/',
     admin: 'https://maisoncafe-five.vercel.app/admin',
     image:
       'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
-    stack: ['React', 'Responsive UI', 'Menu experience'],
+    stack: ['React', 'Responsive UI', 'Menu experience', 'Admin Panel'],
     color: 'cafe',
     visual: 'cafe',
     features: [
@@ -20,21 +28,34 @@ export const projects = [
       'Reservation / contact journey',
       'Responsive customer-facing experience',
     ],
-    outcome: 'A polished online presence for cafés, restaurants and hospitality brands.',
+    deliverables: [
+      'Brand-tailored editorial homepage & interactive menu sections',
+      'Mobile-first navigation & fast image loading strategy',
+      'Table reservation & private event enquiry workflow',
+      'Dedicated admin view for updating offerings and enquiries',
+    ],
   },
   {
     id: '02',
+    slug: 'brightpath-academy',
     name: 'BrightPath Academy',
     type: 'Education & Coaching',
     projectType: 'Business Website',
+    timeline: '3 Weeks',
+    role: 'Full-Stack Architecture, Student Flows & Operations Portal',
     tagline: 'A clearer path from curious to confident.',
     description:
       'An education institute website concept with structured course information, student-focused journeys and a dedicated operations dashboard experience.',
+    challenge:
+      'Coaching centres and training academies struggle with fragmented spreadsheets for student leads, unclear course comparisons, and outdated portals that fail to build parent and student trust.',
+    solution:
+      'Built a structured React and Node.js institute platform organizing programmes by track and outcome, paired with a student enquiry funnel and a protected MongoDB-backed admin portal for admissions tracking.',
+    outcome: 'A digital foundation for coaching centres, academies and training institutes.',
     url: 'https://brigthpath-rca1.vercel.app/',
     admin: 'https://brigthpath-rca1.vercel.app/admin',
     image:
       'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80',
-    stack: ['React', 'Node.js', 'MongoDB'],
+    stack: ['React', 'Node.js', 'MongoDB', 'Admin Dashboard'],
     color: 'academy',
     visual: 'academy',
     features: [
@@ -43,21 +64,34 @@ export const projects = [
       'Institute information architecture',
       'Admin dashboard and student portal',
     ],
-    outcome: 'A digital foundation for coaching centres, academies and training institutes.',
+    deliverables: [
+      'Structured course directory with curriculum & batch clarity',
+      'Guided student counselling & admissions enquiry flow',
+      'Node.js + MongoDB backend API for lead persistence',
+      'Protected admin dashboard for admissions & student status',
+    ],
   },
   {
     id: '03',
+    slug: 'atelier-nova',
     name: 'Atelier Nova',
     type: 'Fashion & E-commerce',
     projectType: 'E-commerce Store',
+    timeline: '3–4 Weeks',
+    role: 'Storefront UI, Cart & Wishlist State, Merchant Admin',
     tagline: 'A storefront with a point of view.',
     description:
       'A fashion retail concept that pairs an editorial visual identity with a modern product browsing and shopping experience.',
+    challenge:
+      'Direct-to-consumer fashion brands often get forced into generic e-commerce themes that dilute brand identity while making catalogue filtering, wishlist saving, and inventory management rigid.',
+    solution:
+      'Crafted a high-contrast editorial storefront featuring fast category and size filtering, persistent wishlist and shopping bag workflows, and a custom Node.js admin suite for catalogue, order, and customer operations.',
+    outcome: 'A premium online storefront concept for independent clothing labels.',
     url: 'https://atelier-nova-rust.vercel.app/',
     admin: 'https://atelier-nova-rust.vercel.app/admin',
     image:
       'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80',
-    stack: ['React', 'E-commerce UI', 'Node.js'],
+    stack: ['React', 'E-commerce UI', 'Node.js', 'Order Admin'],
     color: 'fashion',
     visual: 'fashion',
     features: [
@@ -66,21 +100,34 @@ export const projects = [
       'Wishlist, cart and product details',
       'Admin products, orders and customer views',
     ],
-    outcome: 'A premium online storefront concept for independent clothing labels.',
+    deliverables: [
+      'High-conversion lookbook storefront & responsive product grid',
+      'Real-time search, category filtering & detailed product pages',
+      'Interactive cart drawer, wishlist & order submission flows',
+      'Full merchant admin console for products, orders & customers',
+    ],
   },
   {
     id: '04',
+    slug: 'northstar-supply',
     name: 'Northstar Supply',
     type: 'Wholesale & Distribution',
     projectType: 'Full-Stack Web App',
+    timeline: '4 Weeks',
+    role: 'B2B Full-Stack Platform, Quote Workflow & Operations Console',
     tagline: 'Reliable supply. Smarter distribution.',
     description:
       'A B2B wholesale platform concept designed for distributors, suppliers and business buyers, with catalogue, quote requests and operations tools.',
+    challenge:
+      'Wholesale distributors still rely heavily on manual phone/WhatsApp catalogues without clear MOQ visibility, tiered bulk pricing, or structured quote request pipelines for B2B buyers.',
+    solution:
+      'Developed an end-to-end B2B procurement web application on React, Express.js, and MongoDB featuring SKU catalogue discovery, stock & MOQ indicators, bulk RFQ workflows, and an operations dashboard.',
+    outcome: 'A practical digital procurement experience for wholesale and distribution businesses.',
     url: 'https://northstar-8sdk.vercel.app/',
     admin: 'https://northstar-8sdk.vercel.app/admin',
     image:
       'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80',
-    stack: ['React', 'Express.js', 'MongoDB'],
+    stack: ['React', 'Express.js', 'MongoDB', 'B2B Portal'],
     color: 'supply',
     visual: 'supply',
     features: [
@@ -89,9 +136,41 @@ export const projects = [
       'Buyer quote request workflow',
       'Dashboard for orders, products and customers',
     ],
-    outcome: 'A practical digital procurement experience for wholesale and distribution businesses.',
+    deliverables: [
+      'Searchable B2B SKU catalogue with tiered bulk pricing logic',
+      'Real-time MOQ & inventory availability indicators',
+      'Structured buyer Request-for-Quote (RFQ) submission system',
+      'Express.js + MongoDB operations dashboard for order fulfilment',
+    ],
   },
 ];
+
+/**
+ * Generates a URL-safe slug from a project record or display name.
+ */
+export function slugifyProject(projectOrName) {
+  if (projectOrName && typeof projectOrName === 'object') {
+    if (typeof projectOrName.slug === 'string' && projectOrName.slug.trim()) {
+      return projectOrName.slug.trim().toLowerCase();
+    }
+    return slugifyProject(projectOrName.name || projectOrName.id || 'project');
+  }
+  return String(projectOrName || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Looks up a project by slug across a project collection.
+ */
+export function findProjectBySlug(list, slug) {
+  if (!Array.isArray(list) || !slug) return null;
+  const target = String(slug).trim().toLowerCase();
+  return list.find((item) => slugifyProject(item) === target) || null;
+}
 
 export const SERVICE_PACKAGES = [
   {
@@ -150,6 +229,46 @@ export const SERVICE_PACKAGES = [
   },
 ];
 
+export const PACKAGE_COMPARISON_ROWS = [
+  {
+    feature: 'Typical Timeline',
+    business: '1–2 Weeks',
+    ecommerce: '2–4 Weeks',
+    fullstack: '3–5 Weeks',
+  },
+  {
+    feature: 'Frontend Architecture',
+    business: 'React / Next.js Multi-Page UI',
+    ecommerce: 'Storefront + Filter & Cart Flows',
+    fullstack: 'Custom Portal + Role-Based Views',
+  },
+  {
+    feature: 'Backend & Database',
+    business: 'Lead Capture API + Inbox',
+    ecommerce: 'Node.js + Express + MongoDB',
+    fullstack: 'Node.js / Express + PostgreSQL / MongoDB',
+  },
+  {
+    feature: 'Admin Dashboard',
+    business: 'Optional Enquiry Inbox',
+    ecommerce: 'Products, Orders & Customers CMS',
+    fullstack: 'Full Operations, Auth, KPIs & CSV Export',
+  },
+  {
+    feature: 'Technical SEO & Indexing',
+    business: 'Pre-rendered Pages, Sitemap & Schema',
+    ecommerce: 'Product Schema, Canonicals & OG Tags',
+    fullstack: 'Public Landing SEO + Noindex Private Admin',
+  },
+  {
+    feature: 'Code & Domain Ownership',
+    business: '100% Git + Domain Handoff',
+    businessNote: true,
+    ecommerce: '100% Git + Database + Domain Handoff',
+    fullstack: '100% Git + Schema + Docker / Cloud Setup',
+  },
+];
+
 export const FAQ_ITEMS = [
   {
     question: 'How long does it take to launch a website or custom web app?',
@@ -175,5 +294,24 @@ export const FAQ_ITEMS = [
     question: 'How do we get started and what happens after launch?',
     answer:
       'Submit your brief in the project form below or email shreyponkiya@gmail.com. We align on scope, milestones, and deliverables upfront, share staging previews throughout the build, and support deployment, Core Web Vitals checks, and post-launch updates.',
+  },
+];
+
+export const EXTENDED_FAQ_ITEMS = [
+  ...FAQ_ITEMS,
+  {
+    question: 'Are websites engineered for Google Search Console indexing and technical SEO?',
+    answer:
+      'Yes. Every public page is shipped with pre-rendered HTML, unique titles and meta descriptions, self-referencing canonical URLs, XML sitemaps, clean robots.txt rules, structured JSON-LD schema, and HTTP 404 handling—while private admin routes are explicitly protected with noindex headers.',
+  },
+  {
+    question: 'How are admin dashboards secured against unauthorized access?',
+    answer:
+      'Admin routes use password hashing, signed JWT tokens in HttpOnly cookies, server-side route guards, login rate limiting, input validation, and noindex/nofollow headers so search engines never expose internal operations pages.',
+  },
+  {
+    question: 'Do you work with clients outside Ahmedabad or India?',
+    answer:
+      'Yes. SHREYCRAFT is based in Ahmedabad, India and collaborates remotely with founders, studios, and businesses worldwide across US, UK, European, and APAC timezones.',
   },
 ];

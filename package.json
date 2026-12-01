@@ -10,7 +10,7 @@
     "seed": "node scripts/backend.mjs seed",
     "seed:all": "node scripts/backend.mjs seed:all",
     "start": "node scripts/backend.mjs start",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
