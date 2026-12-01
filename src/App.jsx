@@ -456,7 +456,7 @@ function HomePageContent({
                   I build digital
                 </motion.span>
               )}
-            </span>
+            </span>{' '}
             <span className="hero-line-mask">
               {staticMode ? (
                 <span className="hero-line">experiences that</span>
@@ -470,7 +470,7 @@ function HomePageContent({
                   experiences that
                 </motion.span>
               )}
-            </span>
+            </span>{' '}
             <span className="hero-line-mask">
               {staticMode ? (
                 <span className="hero-line">

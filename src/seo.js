@@ -7,7 +7,8 @@ import {
   slugifyProject,
 } from './data.js';
 
-export const SITE_DOMAIN = 'shreycraft.online';
+export const DISPLAY_DOMAIN = 'shreycraft.online';
+export const SITE_DOMAIN = 'www.shreycraft.online';
 export const SITE_URL = `https://${SITE_DOMAIN}`;
 export const SITE_NAME = 'SHREYCRAFT';
 export const OWNER_NAME = 'Shrey Ponkiya';

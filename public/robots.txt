@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://shreycraft.online/sitemap.xml
+Sitemap: https://www.shreycraft.online/sitemap.xml

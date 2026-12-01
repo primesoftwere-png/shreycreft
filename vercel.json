@@ -3,17 +3,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.shreycraft.online"
-        }
-      ],
-      "destination": "https://shreycraft.online/:path*",
-      "permanent": true
-    },
-    {
       "source": "/projects",
       "destination": "/work",
       "permanent": true

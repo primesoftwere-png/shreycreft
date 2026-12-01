@@ -113,20 +113,23 @@ export function SectionHeading({ lines, delay = 0, as = 'h2' }) {
   return (
     <Tag ref={ref}>
       {lines.map((line, i) => (
-        <span className="section-line-mask" key={i}>
-          {staticMode ? (
-            <span className="section-line">{line}</span>
-          ) : (
-            <motion.span
-              className="section-line"
-              initial={{ y: '108%', opacity: 0 }}
-              animate={inView ? { y: '0%', opacity: 1 } : { y: '108%', opacity: 0 }}
-              transition={{ duration: 0.78, delay: delay + i * 0.09, ease: EASE_OUT }}
-            >
-              {line}
-            </motion.span>
-          )}
-        </span>
+        <React.Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="section-line-mask">
+            {staticMode ? (
+              <span className="section-line">{line}</span>
+            ) : (
+              <motion.span
+                className="section-line"
+                initial={{ y: '108%', opacity: 0 }}
+                animate={inView ? { y: '0%', opacity: 1 } : { y: '108%', opacity: 0 }}
+                transition={{ duration: 0.78, delay: delay + i * 0.09, ease: EASE_OUT }}
+              >
+                {line}
+              </motion.span>
+            )}
+          </span>
+        </React.Fragment>
       ))}
     </Tag>
   );

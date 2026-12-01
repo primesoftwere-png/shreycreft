@@ -4,82 +4,82 @@
   xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
 >
   <url>
-    <loc>https://shreycraft.online/</loc>
+    <loc>https://www.shreycraft.online/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://shreycraft.online/og-image.png</image:loc>
+      <image:loc>https://www.shreycraft.online/og-image.png</image:loc>
       <image:title>SHREYCRAFT — Full-Stack Web Developer &amp; Custom Admin Dashboards</image:title>
       <image:caption>SHREYCRAFT portfolio showcase on shreycraft.online built with React, Next.js, TypeScript, Node.js, MongoDB, and PostgreSQL.</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://shreycraft.online/logo.png</image:loc>
+      <image:loc>https://www.shreycraft.online/logo.png</image:loc>
       <image:title>SHREYCRAFT Brand Mark</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://shreycraft.online/work</loc>
+    <loc>https://www.shreycraft.online/work</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/work/maison-cafe</loc>
+    <loc>https://www.shreycraft.online/work/maison-cafe</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/work/brightpath-academy</loc>
+    <loc>https://www.shreycraft.online/work/brightpath-academy</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/work/atelier-nova</loc>
+    <loc>https://www.shreycraft.online/work/atelier-nova</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/work/northstar-supply</loc>
+    <loc>https://www.shreycraft.online/work/northstar-supply</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/services</loc>
+    <loc>https://www.shreycraft.online/services</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/approach</loc>
+    <loc>https://www.shreycraft.online/approach</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/tech</loc>
+    <loc>https://www.shreycraft.online/tech</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/process</loc>
+    <loc>https://www.shreycraft.online/process</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/faq</loc>
+    <loc>https://www.shreycraft.online/faq</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://shreycraft.online/contact</loc>
+    <loc>https://www.shreycraft.online/contact</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
